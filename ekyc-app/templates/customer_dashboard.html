@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+{% block title %}My Documents{% endblock %}
+
+{% block content %}
+
+<!-- ── Page Header ──────────────────────────────────────────────────────── -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h2 class="section-title mb-1">
+      <i class="bi bi-grid-1x2-fill me-2" style="color:var(--gold)"></i>My KYC Dashboard
+    </h2>
+    <p class="text-muted-sm">Welcome back, <strong>{{ g.current_user.username }}</strong> — manage your identity documents below.</p>
+  </div>
+  <a href="{{ url_for('customer.upload') }}" class="btn btn-gold">
+    <i class="bi bi-cloud-upload-fill me-2"></i>Upload New Document
+  </a>
+</div>
+<hr class="divider-gold">
+
+<!-- ── Stats Row ────────────────────────────────────────────────────────── -->
+{% set pending_count  = documents | selectattr('status', 'equalto', 'pending')  | list | length %}
+{% set approved_count = documents | selectattr('status', 'equalto', 'approved') | list | length %}
+{% set rejected_count = documents | selectattr('status', 'equalto', 'rejected') | list | length %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fff3e0">
+        <i class="bi bi-hourglass-split" style="color:var(--warning)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ pending_count }}</div>
+        <div class="stat-label">Pending Review</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e6f9f4">
+        <i class="bi bi-check-circle-fill" style="color:var(--success)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ approved_count }}</div>
+        <div class="stat-label">Approved</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fdecea">
+        <i class="bi bi-x-circle-fill" style="color:var(--danger)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ rejected_count }}</div>
+        <div class="stat-label">Rejected</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Upload Restrictions Notice ───────────────────────────────────────── -->
+{% set active_types = documents
+    | selectattr('status', 'in', ['pending', 'approved'])
+    | map(attribute='document_type')
+    | list %}
+{% if active_types %}
+  <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+    <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"></i>
+    <div>
+      <strong>Upload restrictions:</strong>
+      The following document types already have a pending or approved submission and cannot be re-uploaded:
+      <span class="fw-bold">{{ active_types | join(', ') }}</span>.
+      Contact support if you need to replace an approved document.
+    </div>
+  </div>
+{% endif %}
+
+<!-- ── Documents Table ───────────────────────────────────────────────────── -->
+<div class="card overflow-hidden">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-file-earmark-person-fill" style="color:var(--gold)"></i>
+      <h5>Submitted Documents</h5>
+    </div>
+    <span class="badge" style="background:var(--gold);color:var(--navy);font-family:'Sora',sans-serif;font-weight:700">
+      {{ documents | length }} Total
+    </span>
+  </div>
+
+  {% if documents %}
+    <div class="table-responsive">
+      <table class="table table-ekyc mb-0">
+        <thead>
+          <tr>
+            <th><i class="bi bi-file-earmark me-1"></i>Document Type</th>
+            <th><i class="bi bi-paperclip me-1"></i>Filename</th>
+            <th><i class="bi bi-flag me-1"></i>Status</th>
+            <th><i class="bi bi-calendar3 me-1"></i>Upload Date</th>
+            <th><i class="bi bi-person-check me-1"></i>Reviewed By</th>
+            <th><i class="bi bi-chat-left-text me-1"></i>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for doc in documents %}
+            <tr>
+              <!-- Document Type -->
+              <td data-label="Document Type">
+                <div class="d-flex align-items-center gap-2">
+                  {% if doc.document_type == 'Aadhaar' %}
+                    <i class="bi bi-person-vcard-fill" style="color:var(--navy);font-size:1.1rem"></i>
+                  {% elif doc.document_type == 'PAN' %}
+                    <i class="bi bi-credit-card-2-front-fill" style="color:var(--navy);font-size:1.1rem"></i>
+                  {% else %}
+                    <i class="bi bi-image-fill" style="color:var(--navy);font-size:1.1rem"></i>
+                  {% endif %}
+                  <span style="font-weight:600">{{ doc.document_type }}</span>
+                </div>
+              </td>
+
+              <!-- Filename -->
+              <td data-label="Filename">
+                <span style="font-size:.825rem;color:var(--text-muted)">
+                  <i class="bi bi-paperclip me-1"></i>{{ doc.original_filename }}
+                </span>
+              </td>
+
+              <!-- Status -->
+              <td data-label="Status">
+                {% if doc.status == 'pending' %}
+                  <span class="badge badge-status badge-pending">
+                    <i class="bi bi-hourglass-split me-1"></i>Pending
+                  </span>
+                {% elif doc.status == 'approved' %}
+                  <span class="badge badge-status badge-approved">
+                    <i class="bi bi-check-circle-fill me-1"></i>Approved
+                  </span>
+                {% elif doc.status == 'rejected' %}
+                  <span class="badge badge-status badge-rejected">
+                    <i class="bi bi-x-circle-fill me-1"></i>Rejected
+                  </span>
+                {% endif %}
+              </td>
+
+              <!-- Upload Date -->
+              <td data-label="Upload Date">
+                <span style="font-size:.825rem">
+                  {{ doc.upload_date.strftime('%d %b %Y') if doc.upload_date else '—' }}
+                </span>
+              </td>
+
+              <!-- Reviewed By -->
+              <td data-label="Reviewed By">
+                <span style="font-size:.825rem;color:var(--text-muted)">
+                  {{ doc.reviewer.username if doc.reviewer else '—' }}
+                </span>
+              </td>
+
+              <!-- Rejection Reason -->
+              <td data-label="Remarks">
+                {% if doc.status == 'rejected' and doc.rejection_reason %}
+                  <div class="d-flex align-items-start gap-1">
+                    <i class="bi bi-exclamation-triangle-fill mt-1 flex-shrink-0"
+                       style="color:var(--danger);font-size:.75rem"></i>
+                    <span style="font-size:.8rem;color:var(--danger)">{{ doc.rejection_reason }}</span>
+                  </div>
+                {% elif doc.status == 'approved' %}
+                  <span style="font-size:.8rem;color:var(--success)">
+                    <i class="bi bi-check2 me-1"></i>Verified
+                  </span>
+                {% else %}
+                  <span style="font-size:.8rem;color:var(--text-muted)">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  {% else %}
+    <!-- Empty state -->
+    <div class="card-body py-5 text-center">
+      <div class="mb-3" style="font-size:3.5rem;opacity:.25">
+        <i class="bi bi-folder2-open"></i>
+      </div>
+      <h5 style="font-family:'Sora',sans-serif;color:var(--text-muted);font-weight:600">
+        No documents submitted yet
+      </h5>
+      <p class="text-muted-sm mb-4">
+        Upload your Aadhaar, PAN, and Photo to complete your KYC verification.
+      </p>
+      <a href="{{ url_for('customer.upload') }}" class="btn btn-gold px-4">
+        <i class="bi bi-cloud-upload-fill me-2"></i>Upload Your First Document
+      </a>
+    </div>
+  {% endif %}
+
+</div>
+
+<!-- ── KYC Checklist ─────────────────────────────────────────────────────── -->
+<div class="card mt-4">
+  <div class="card-header d-flex align-items-center gap-2">
+    <i class="bi bi-list-check" style="color:var(--gold)"></i>
+    <h5>KYC Completion Checklist</h5>
+  </div>
+  <div class="card-body p-0">
+    {% set doc_types = ['Aadhaar', 'PAN', 'Photo'] %}
+    {% for dtype in doc_types %}
+      {% set type_docs = documents | selectattr('document_type', 'equalto', dtype) | list %}
+      {% set type_doc = type_docs[0] if type_docs else None %}
+      <div class="d-flex align-items-center gap-3 px-4 py-3"
+           style="border-bottom:{% if not loop.last %}1px solid var(--border){% else %}none{% endif %}">
+        <div style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+                    background:{% if type_doc and type_doc.status == 'approved' %}#e6f9f4{% elif type_doc %}#fff3e0{% else %}#f4f6fb{% endif %}">
+          {% if type_doc and type_doc.status == 'approved' %}
+            <i class="bi bi-check-circle-fill" style="color:var(--success)"></i>
+          {% elif type_doc and type_doc.status == 'pending' %}
+            <i class="bi bi-hourglass-split" style="color:var(--warning)"></i>
+          {% elif type_doc and type_doc.status == 'rejected' %}
+            <i class="bi bi-x-circle-fill" style="color:var(--danger)"></i>
+          {% else %}
+            <i class="bi bi-upload" style="color:var(--text-muted)"></i>
+          {% endif %}
+        </div>
+        <div class="flex-grow-1">
+          <div style="font-weight:600;font-size:.9rem">{{ dtype }}</div>
+          <div style="font-size:.75rem;color:var(--text-muted)">
+            {% if type_doc %}
+              {% if type_doc.status == 'approved' %}Verified & approved
+              {% elif type_doc.status == 'pending' %}Awaiting verifier review
+              {% else %}Rejected — re-upload required
+              {% endif %}
+            {% else %}
+              Not yet submitted
+            {% endif %}
+          </div>
+        </div>
+        {% if not type_doc or type_doc.status == 'rejected' %}
+          <a href="{{ url_for('customer.upload') }}" class="btn btn-outline-navy btn-sm">
+            Upload <i class="bi bi-arrow-right"></i>
+          </a>
+        {% elif type_doc.status == 'pending' %}
+          <span class="badge badge-status badge-pending">Under Review</span>
+        {% else %}
+          <span class="badge badge-status badge-approved">Complete</span>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block title %}Upload Document{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-7 col-xl-6">
+
+    <!-- Page header -->
+    <div class="mb-4">
+      <a href="{{ url_for('customer.dashboard') }}"
+         class="text-decoration-none text-muted-sm d-inline-flex align-items-center gap-1 mb-3">
+        <i class="bi bi-arrow-left"></i> Back to Dashboard
+      </a>
+      <h2 class="section-title mb-1">
+        <i class="bi bi-cloud-upload-fill me-2" style="color:var(--gold)"></i>Upload Document
+      </h2>
+      <p class="text-muted-sm">Submit an identity document for KYC verification.</p>
+    </div>
+    <hr class="divider-gold">
+
+    <!-- Upload Form Card -->
+    <div class="card overflow-hidden" style="box-shadow:var(--shadow-lg)">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-file-earmark-arrow-up-fill" style="color:var(--gold)"></i>
+        <h5>Document Submission</h5>
+      </div>
+      <div class="card-body p-4">
+
+        <form method="POST" action="{{ url_for('customer.upload') }}"
+              enctype="multipart/form-data" id="uploadForm" novalidate>
+          {{ form.hidden_tag() }}
+
+          <!-- Document Type -->
+          <div class="mb-4">
+            <label class="form-label" for="document_type">
+              <i class="bi bi-tag me-1"></i>Document Type
+            </label>
+            {{ form.document_type(class="form-select" + (" is-invalid" if form.document_type.errors else ""),
+               id="document_type") }}
+            {% for error in form.document_type.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+            <div class="form-text text-muted-sm">
+              Only one submission per document type is allowed while pending or approved.
+            </div>
+          </div>
+
+          <!-- File Input -->
+          <div class="mb-4">
+            <label class="form-label" for="document_file">
+              <i class="bi bi-paperclip me-1"></i>Choose File
+            </label>
+
+            <!-- Drop zone -->
+            <div id="dropZone" class="position-relative" style="
+              border: 2px dashed var(--border);
+              border-radius: var(--radius);
+              padding: 2rem 1.5rem;
+              text-align: center;
+              cursor: pointer;
+              transition: all .2s;
+              background: var(--surface);
+            ">
+              <i class="bi bi-cloud-arrow-up" id="dropIcon"
+                 style="font-size:2.5rem;color:var(--navy);opacity:.25;display:block;margin-bottom:.75rem"></i>
+              <div style="font-weight:600;color:var(--text-main);font-family:'Sora',sans-serif">
+                Drag & drop your file here
+              </div>
+              <div class="text-muted-sm mt-1">or</div>
+              <label for="document_file" class="btn btn-outline-navy btn-sm mt-2" style="cursor:pointer">
+                <i class="bi bi-folder2-open me-1"></i>Browse File
+              </label>
+
+              {{ form.document_file(class="d-none" + (" is-invalid" if form.document_file.errors else ""),
+                 id="document_file",
+                 accept=".pdf,.jpg,.jpeg,.png",
+                 onchange="handleFileChange(this)") }}
+            </div>
+
+            {% for error in form.document_file.errors %}
+              <div class="text-danger mt-1" style="font-size:.825rem">
+                <i class="bi bi-exclamation-circle me-1"></i>{{ error }}
+              </div>
+            {% endfor %}
+
+            <!-- File preview card -->
+            <div id="filePreview" class="mt-3 p-3 rounded d-none"
+                 style="background:var(--surface);border:1px solid var(--border)">
+              <div class="d-flex align-items-center gap-3">
+                <div id="fileTypeIcon" style="font-size:2rem"></div>
+                <div class="flex-grow-1 overflow-hidden">
+                  <div id="fileName" style="font-weight:600;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+                  <div id="fileSize" style="font-size:.78rem;color:var(--text-muted)"></div>
+                </div>
+                <button type="button" onclick="clearFile()"
+                        class="btn btn-sm" style="border:1px solid var(--border);color:var(--danger)">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+              <div id="fileSizeWarning" class="mt-2 d-none"
+                   style="font-size:.8rem;color:var(--danger);font-weight:500">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                File exceeds the 2 MB limit. Please choose a smaller file.
+              </div>
+              <div id="fileTypeWarning" class="mt-2 d-none"
+                   style="font-size:.8rem;color:var(--danger);font-weight:500">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                Invalid file type. Allowed: PDF, JPG, JPEG, PNG.
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <button type="submit" class="btn btn-primary w-100 py-2" id="submitBtn">
+            <span id="btnText"><i class="bi bi-cloud-upload-fill me-2"></i>Submit for Verification</span>
+            <span id="btnLoading" class="d-none">
+              <span class="spinner-border spinner-border-sm me-2"></span>Uploading…
+            </span>
+          </button>
+        </form>
+
+      </div>
+    </div>
+
+    <!-- Guidelines card -->
+    <div class="card mt-4">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-info-circle-fill" style="color:var(--gold)"></i>
+        <h5>Submission Guidelines</h5>
+      </div>
+      <div class="card-body p-0">
+
+        <div class="px-4 py-3" style="border-bottom:1px solid var(--border)">
+          <div class="d-flex gap-3">
+            <i class="bi bi-file-earmark-check-fill mt-1 flex-shrink-0" style="color:var(--navy)"></i>
+            <div>
+              <div style="font-weight:600;font-size:.875rem">Accepted Formats</div>
+              <div class="text-muted-sm">PDF, JPG, JPEG, PNG</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-4 py-3" style="border-bottom:1px solid var(--border)">
+          <div class="d-flex gap-3">
+            <i class="bi bi-hdd-fill mt-1 flex-shrink-0" style="color:var(--navy)"></i>
+            <div>
+              <div style="font-weight:600;font-size:.875rem">Maximum File Size</div>
+              <div class="text-muted-sm">2 MB per document</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-4 py-3" style="border-bottom:1px solid var(--border)">
+          <div class="d-flex gap-3">
+            <i class="bi bi-eye-fill mt-1 flex-shrink-0" style="color:var(--navy)"></i>
+            <div>
+              <div style="font-weight:600;font-size:.875rem">Image Quality</div>
+              <div class="text-muted-sm">Ensure all text is clearly legible. Blurry or cropped documents will be rejected.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-4 py-3">
+          <div class="d-flex gap-3">
+            <i class="bi bi-shield-lock-fill mt-1 flex-shrink-0" style="color:var(--navy)"></i>
+            <div>
+              <div style="font-weight:600;font-size:.875rem">Security</div>
+              <div class="text-muted-sm">All uploads are encrypted at rest and accessible only to authorised verifiers.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+  const ALLOWED_EXTS  = ['.pdf', '.jpg', '.jpeg', '.png'];
+  const MAX_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
+  const dropZone = document.getElementById('dropZone');
+  let fileValid = false;
+
+  function handleFileChange(input) {
+    if (!input.files.length) { clearFile(); return; }
+    const file = input.files[0];
+    showPreview(file);
+  }
+
+  function showPreview(file) {
+    const preview = document.getElementById('filePreview');
+    const sizeWarn = document.getElementById('fileSizeWarning');
+    const typeWarn = document.getElementById('fileTypeWarning');
+
+    preview.classList.remove('d-none');
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileSize').textContent = formatSize(file.size);
+
+    // Type check
+    const ext = '.' + file.name.split('.').pop().toLowerCase();
+    const validType = ALLOWED_TYPES.includes(file.type) || ALLOWED_EXTS.includes(ext);
+    typeWarn.classList.toggle('d-none', validType);
+
+    // Size check
+    const validSize = file.size <= MAX_SIZE_BYTES;
+    sizeWarn.classList.toggle('d-none', validSize);
+
+    // Icon
+    const iconMap = {
+      'application/pdf': '📄', 'image/jpeg': '🖼️', 'image/png': '🖼️'
+    };
+    document.getElementById('fileTypeIcon').textContent = iconMap[file.type] || '📎';
+
+    fileValid = validType && validSize;
+
+    // Drop zone feedback
+    dropZone.style.borderColor = fileValid ? 'var(--success)' : 'var(--danger)';
+    dropZone.style.background  = fileValid ? '#e6f9f4' : '#fdecea';
+  }
+
+  function clearFile() {
+    document.getElementById('document_file').value = '';
+    document.getElementById('filePreview').classList.add('d-none');
+    dropZone.style.borderColor = 'var(--border)';
+    dropZone.style.background  = 'var(--surface)';
+    fileValid = false;
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1048576).toFixed(2) + ' MB';
+  }
+
+  // Drag & drop
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.style.borderColor = 'var(--navy)';
+    dropZone.style.background  = '#edf0f9';
+  });
+
+  dropZone.addEventListener('dragleave', () => {
+    if (!fileValid) {
+      dropZone.style.borderColor = 'var(--border)';
+      dropZone.style.background  = 'var(--surface)';
+    }
+  });
+
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const input = document.getElementById('document_file');
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    showPreview(file);
+  });
+
+  // Loading state + client-side gate
+  document.getElementById('uploadForm').addEventListener('submit', function (e) {
+    const input = document.getElementById('document_file');
+    if (!input.files.length) {
+      e.preventDefault();
+      alert('Please select a file to upload.');
+      return;
+    }
+    if (!fileValid) {
+      e.preventDefault();
+      alert('Please fix the file errors before submitting.');
+      return;
+    }
+    document.getElementById('btnText').classList.add('d-none');
+    document.getElementById('btnLoading').classList.remove('d-none');
+    document.getElementById('submitBtn').disabled = true;
+  });
+</script>
+{% endblock %}

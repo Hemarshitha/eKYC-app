@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ── Page Header ──────────────────────────────────────────────────────── -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h2 class="section-title mb-1">
+      <i class="bi bi-speedometer2 me-2" style="color:var(--gold)"></i>Administrator Dashboard
+    </h2>
+    <p class="text-muted-sm">System overview and real-time activity monitoring.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.users') }}" class="btn btn-outline-navy btn-sm">
+      <i class="bi bi-people-fill me-1"></i>Manage Users
+    </a>
+    <a href="{{ url_for('admin.audit') }}" class="btn btn-outline-navy btn-sm">
+      <i class="bi bi-journal-text me-1"></i>Full Audit Log
+    </a>
+  </div>
+</div>
+<hr class="divider-gold">
+
+<!-- ── Stats Grid ────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+
+  <div class="col-6 col-xl-3">
+    <div class="stat-card" style="border-top:3px solid var(--navy)">
+      <div class="stat-icon" style="background:rgba(15,31,69,.08)">
+        <i class="bi bi-people-fill" style="color:var(--navy)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ stats.total_users }}</div>
+        <div class="stat-label">Total Users</div>
+        <div class="text-muted-sm mt-1" style="font-size:.7rem">
+          <i class="bi bi-person-fill" style="color:var(--info)"></i>
+          {{ stats.customer_count }} customers &middot;
+          <i class="bi bi-patch-check-fill ms-1" style="color:var(--success)"></i>
+          {{ stats.verifier_count }} verifiers
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-xl-3">
+    <div class="stat-card" style="border-top:3px solid var(--info)">
+      <div class="stat-icon" style="background:#eaf0fd">
+        <i class="bi bi-file-earmark-fill" style="color:var(--info)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ stats.total_documents }}</div>
+        <div class="stat-label">Total Documents</div>
+        <div class="text-muted-sm mt-1" style="font-size:.7rem">All time submissions</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-xl-2">
+    <div class="stat-card" style="border-top:3px solid var(--warning)">
+      <div class="stat-icon" style="background:#fff3e0">
+        <i class="bi bi-hourglass-split" style="color:var(--warning)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ stats.pending_count }}</div>
+        <div class="stat-label">Pending</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-xl-2">
+    <div class="stat-card" style="border-top:3px solid var(--success)">
+      <div class="stat-icon" style="background:#e6f9f4">
+        <i class="bi bi-check-circle-fill" style="color:var(--success)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ stats.approved_count }}</div>
+        <div class="stat-label">Approved</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-6 col-xl-2">
+    <div class="stat-card" style="border-top:3px solid var(--danger)">
+      <div class="stat-icon" style="background:#fdecea">
+        <i class="bi bi-x-circle-fill" style="color:var(--danger)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ stats.rejected_count }}</div>
+        <div class="stat-label">Rejected</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Progress bars ────────────────────────────────────────────────────── -->
+{% if stats.total_documents > 0 %}
+<div class="card mb-4 p-4" style="box-shadow:var(--shadow)">
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h6 style="font-family:'Sora',sans-serif;font-weight:700;margin:0;color:var(--navy)">
+      <i class="bi bi-bar-chart-fill me-2" style="color:var(--gold)"></i>Document Status Overview
+    </h6>
+    <span class="text-muted-sm">{{ stats.total_documents }} total</span>
+  </div>
+
+  {% set pct_pending = ((stats.pending_count / stats.total_documents) * 100) | round(1) %}
+  {% set pct_approved = ((stats.approved_count / stats.total_documents) * 100) | round(1) %}
+  {% set pct_rejected = ((stats.rejected_count / stats.total_documents) * 100) | round(1) %}
+
+  <div class="d-flex" style="height:20px;border-radius:10px;overflow:hidden;gap:2px">
+    <div style="width:{{ pct_approved }}%;background:var(--success)" title="Approved: {{ pct_approved }}%"></div>
+    <div style="width:{{ pct_pending }}%;background:var(--warning)" title="Pending: {{ pct_pending }}%"></div>
+    <div style="width:{{ pct_rejected }}%;background:var(--danger)" title="Rejected: {{ pct_rejected }}%"></div>
+  </div>
+
+  <div class="d-flex gap-4 mt-2">
+    <span style="font-size:.75rem;color:var(--text-muted)">
+      <span class="d-inline-block me-1"
+        style="width:10px;height:10px;background:var(--success);border-radius:2px"></span>
+      Approved {{ pct_approved }}%
+    </span>
+    <span style="font-size:.75rem;color:var(--text-muted)">
+      <span class="d-inline-block me-1"
+        style="width:10px;height:10px;background:var(--warning);border-radius:2px"></span>
+      Pending {{ pct_pending }}%
+    </span>
+    <span style="font-size:.75rem;color:var(--text-muted)">
+      <span class="d-inline-block me-1"
+        style="width:10px;height:10px;background:var(--danger);border-radius:2px"></span>
+      Rejected {{ pct_rejected }}%
+    </span>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Audit Log ─────────────────────────────────────────────────────────── -->
+<div class="card overflow-hidden">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-activity" style="color:var(--gold)"></i>
+      <h5>Recent Activity Log</h5>
+      <span class="badge" style="background:rgba(255,255,255,.15);font-size:.7rem;font-weight:500">
+        Last 20 entries
+      </span>
+    </div>
+    <a href="{{ url_for('admin.audit') }}"
+      style="font-size:.8rem;color:var(--gold-light);text-decoration:none;font-weight:600">
+      View all <i class="bi bi-arrow-right"></i>
+    </a>
+  </div>
+
+  {% if activities %}
+  <div class="table-responsive">
+    <table class="table table-ekyc mb-0">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Document</th>
+          <th>IP Address</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in activities %}
+        <tr>
+          <td style="font-size:.78rem;color:var(--text-muted);white-space:nowrap">
+            {{ log.timestamp.strftime('%d %b %Y %H:%M:%S') if log.timestamp else '—' }}
+          </td>
+          <td>
+            <span style="font-weight:600;font-size:.875rem">{{ log.user.username if log.user else '—' }}</span>
+          </td>
+          <td>
+            <!-- Action badge -->
+            {% if 'approve' in log.action|lower %}
+            <span class="badge badge-status badge-approved"><i class="bi bi-check me-1"></i>{{ log.action }}</span>
+            {% elif 'reject' in log.action|lower %}
+            <span class="badge badge-status badge-rejected"><i class="bi bi-x me-1"></i>{{ log.action }}</span>
+            {% elif 'upload' in log.action|lower %}
+            <span class="badge"
+              style="background:#eaf0fd;color:var(--info);border:1px solid #aac4f4;font-size:.72rem;padding:.3em .65em;border-radius:20px">
+              <i class="bi bi-upload me-1"></i>{{ log.action }}
+            </span>
+            {% elif 'login' in log.action|lower %}
+            <span class="badge"
+              style="background:rgba(15,31,69,.08);color:var(--navy);border:1px solid var(--border);font-size:.72rem;padding:.3em .65em;border-radius:20px">
+              <i class="bi bi-box-arrow-in-right me-1"></i>{{ log.action }}
+            </span>
+            {% else %}
+            <span class="badge badge-status"
+              style="background:#f4f6fb;color:var(--text-muted);border:1px solid var(--border)">
+              {{ log.action }}
+            </span>
+            {% endif %}
+          </td>
+          <td>
+            {% if log.document_id %}
+            <code
+              style="background:var(--surface);padding:.2em .5em;border-radius:4px;font-size:.8rem;color:var(--navy)">
+                    #{{ log.document_id }}
+                  </code>
+            {% else %}
+            <span style="color:var(--text-muted);font-size:.825rem">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <span style="font-family:monospace;font-size:.78rem;color:var(--text-muted)">
+              {{ log.ip_address or '—' }}
+            </span>
+          </td>
+          <td style="max-width:200px">
+            <span style="font-size:.78rem;color:var(--text-muted)">
+              {{ log.details or '—' }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="py-5 text-center">
+    <i class="bi bi-journal-x" style="font-size:3rem;opacity:.2"></i>
+    <div class="mt-2" style="color:var(--text-muted);font-weight:600">No audit entries yet</div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- ── Quick Actions ──────────────────────────────────────────────────────── -->
+<div class="row g-3 mt-2">
+  <div class="col-md-6">
+    <a href="{{ url_for('admin.users') }}" class="text-decoration-none">
+      <div class="card p-3 d-flex flex-row align-items-center gap-3"
+        style="border-left:4px solid var(--navy);transition:box-shadow .2s"
+        onmouseover="this.style.boxShadow='var(--shadow-lg)'" onmouseout="this.style.boxShadow='var(--shadow)'">
+        <div class="stat-icon" style="background:rgba(15,31,69,.08);flex-shrink:0">
+          <i class="bi bi-people-fill" style="color:var(--navy)"></i>
+        </div>
+        <div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;color:var(--navy)">Manage Users</div>
+          <div class="text-muted-sm">Assign roles, view all registered accounts</div>
+        </div>
+        <i class="bi bi-arrow-right ms-auto" style="color:var(--text-muted)"></i>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-6">
+    <a href="{{ url_for('admin.audit') }}" class="text-decoration-none">
+      <div class="card p-3 d-flex flex-row align-items-center gap-3"
+        style="border-left:4px solid var(--gold);transition:box-shadow .2s"
+        onmouseover="this.style.boxShadow='var(--shadow-lg)'" onmouseout="this.style.boxShadow='var(--shadow)'">
+        <div class="stat-icon" style="background:#fff3e0;flex-shrink:0">
+          <i class="bi bi-journal-text" style="color:var(--gold)"></i>
+        </div>
+        <div>
+          <div style="font-family:'Sora',sans-serif;font-weight:700;color:var(--navy)">Full Audit Log</div>
+          <div class="text-muted-sm">Complete history of system events and actions</div>
+        </div>
+        <i class="bi bi-arrow-right ms-auto" style="color:var(--text-muted)"></i>
+      </div>
+    </a>
+  </div>
+</div>
+
+{% endblock %}

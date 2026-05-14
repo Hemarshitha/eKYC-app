@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}Manage Users{% endblock %}
+
+{% block content %}
+
+<!-- ── Page Header ──────────────────────────────────────────────────────── -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <a href="{{ url_for('admin.dashboard') }}"
+       class="text-decoration-none text-muted-sm d-inline-flex align-items-center gap-1 mb-2">
+      <i class="bi bi-arrow-left"></i> Back to Dashboard
+    </a>
+    <h2 class="section-title mb-1">
+      <i class="bi bi-people-fill me-2" style="color:var(--gold)"></i>User Management
+    </h2>
+    <p class="text-muted-sm">View all registered users and manage their roles.</p>
+  </div>
+
+  <div class="d-flex align-items-center gap-3">
+    <div style="font-size:.85rem;color:var(--text-muted)">
+      <i class="bi bi-people me-1"></i>
+      <strong>{{ users | length }}</strong> registered users
+    </div>
+  </div>
+</div>
+<hr class="divider-gold">
+
+<!-- ── Role legend ───────────────────────────────────────────────────────── -->
+<div class="d-flex flex-wrap gap-3 mb-3">
+  {% for role, color, icon in [('admin','#c9a84c','shield-lock-fill'), ('verifier','#3a7bd5','patch-check-fill'), ('customer','#6b7a99','person-fill')] %}
+    <span class="d-inline-flex align-items-center gap-1 px-3 py-1 rounded"
+          style="background:var(--card-bg);border:1px solid var(--border);font-size:.78rem;font-weight:600;color:var(--text-main)">
+      <i class="bi bi-{{ icon }}" style="color:{{ color }}"></i>
+      {{ role | capitalize }}
+    </span>
+  {% endfor %}
+  <span class="d-inline-flex align-items-center gap-1 px-3 py-1 rounded"
+        style="background:#fff3e0;border:1px solid #f5c87f;font-size:.78rem;font-weight:600;color:var(--warning)">
+    <i class="bi bi-lock-fill"></i> Your own role cannot be changed
+  </span>
+</div>
+
+<!-- ── Search ────────────────────────────────────────────────────────────── -->
+<div class="mb-3">
+  <div class="input-group" style="max-width:340px">
+    <span class="input-group-text" style="background:var(--card-bg);border-color:var(--border)">
+      <i class="bi bi-search" style="color:var(--text-muted)"></i>
+    </span>
+    <input type="text" id="userSearch" class="form-control" placeholder="Search by username, email, role…">
+  </div>
+</div>
+
+<!-- ── Users Table ───────────────────────────────────────────────────────── -->
+<div class="card overflow-hidden">
+  <div class="card-header d-flex align-items-center gap-2">
+    <i class="bi bi-person-lines-fill" style="color:var(--gold)"></i>
+    <h5>All Users</h5>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-ekyc mb-0" id="usersTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>User</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Registered</th>
+          <th>Change Role</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in users %}
+          <tr>
+            <!-- ID -->
+            <td data-label="ID">
+              <code style="background:var(--surface);padding:.2em .5em;border-radius:4px;font-size:.8rem;color:var(--navy)">
+                {{ user.id }}
+              </code>
+            </td>
+
+            <!-- User -->
+            <td data-label="User">
+              <div class="d-flex align-items-center gap-2">
+                <div style="width:34px;height:34px;border-radius:50%;display:flex;align-items:center;
+                            justify-content:center;font-family:'Sora',sans-serif;font-weight:700;
+                            font-size:.85rem;flex-shrink:0;
+                            background:{% if user.role=='admin' %}#fff3e0{% elif user.role=='verifier' %}#eaf0fd{% else %}rgba(15,31,69,.07){% endif %};
+                            color:{% if user.role=='admin' %}var(--gold){% elif user.role=='verifier' %}var(--info){% else %}var(--navy){% endif %}">
+                  {{ user.username[0]|upper }}
+                </div>
+                <div>
+                  <div style="font-weight:600">{{ user.username }}</div>
+                  {% if user.id == g.current_user.id %}
+                    <div style="font-size:.68rem;color:var(--text-muted)">(You)</div>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+
+            <!-- Email -->
+            <td data-label="Email">
+              <span style="font-size:.825rem;color:var(--text-muted)">{{ user.email }}</span>
+            </td>
+
+            <!-- Role badge -->
+            <td data-label="Role">
+              {% if user.role == 'admin' %}
+                <span class="badge" style="background:#fff3e0;color:var(--gold);border:1px solid #f5c87f;
+                                           font-size:.72rem;font-weight:700;padding:.35em .75em;
+                                           border-radius:20px;font-family:'Sora',sans-serif">
+                  <i class="bi bi-shield-lock-fill me-1"></i>Admin
+                </span>
+              {% elif user.role == 'verifier' %}
+                <span class="badge" style="background:#eaf0fd;color:var(--info);border:1px solid #aac4f4;
+                                           font-size:.72rem;font-weight:700;padding:.35em .75em;
+                                           border-radius:20px;font-family:'Sora',sans-serif">
+                  <i class="bi bi-patch-check-fill me-1"></i>Verifier
+                </span>
+              {% else %}
+                <span class="badge" style="background:rgba(15,31,69,.07);color:var(--navy);border:1px solid var(--border);
+                                           font-size:.72rem;font-weight:700;padding:.35em .75em;
+                                           border-radius:20px;font-family:'Sora',sans-serif">
+                  <i class="bi bi-person-fill me-1"></i>Customer
+                </span>
+              {% endif %}
+            </td>
+
+            <!-- Registered -->
+            <td data-label="Registered">
+              <span style="font-size:.825rem;color:var(--text-muted)">
+                {{ user.created_at.strftime('%d %b %Y') if user.created_at else '—' }}
+              </span>
+            </td>
+
+            <!-- Change Role -->
+            <td data-label="Change Role">
+              {% if user.id == g.current_user.id %}
+                <!-- Self: cannot change own role -->
+                <span style="font-size:.78rem;color:var(--text-muted);font-style:italic">
+                  <i class="bi bi-lock-fill me-1" style="color:var(--warning)"></i>
+                  Cannot change own role
+                </span>
+
+              {% else %}
+                <form method="POST"
+                      action="{{ url_for('admin.change_role', user_id=user.id) }}"
+                      class="d-flex gap-2 align-items-center"
+                      id="roleForm_{{ user.id }}"
+                      onsubmit="return confirmRoleChange(this, '{{ user.username }}')">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                  <select name="role"
+                          class="form-select form-select-sm"
+                          id="roleSelect_{{ user.id }}"
+                          style="min-width:120px;font-size:.825rem"
+                          aria-label="Select role for {{ user.username }}">
+                    <option value="customer" {% if user.role == 'customer' %}selected{% endif %}>Customer</option>
+                    <option value="verifier" {% if user.role == 'verifier' %}selected{% endif %}>Verifier</option>
+                    <option value="admin"    {% if user.role == 'admin'    %}selected{% endif %}>Admin</option>
+                  </select>
+
+                  <button type="submit"
+                          class="btn btn-sm"
+                          style="background:var(--navy);border-color:var(--navy);color:#fff;
+                                 font-family:'Sora',sans-serif;font-weight:600;font-size:.78rem;
+                                 white-space:nowrap">
+                    <i class="bi bi-arrow-repeat me-1"></i>Update
+                  </button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if not users %}
+    <div class="py-5 text-center">
+      <i class="bi bi-people" style="font-size:3rem;opacity:.2"></i>
+      <div class="mt-2" style="color:var(--text-muted);font-weight:600">No users registered yet</div>
+    </div>
+  {% endif %}
+
+</div>
+
+<!-- ── Role Distribution ───────────────────────────────────────────────── -->
+{% set admin_count    = users | selectattr('role','equalto','admin')    | list | length %}
+{% set verifier_count = users | selectattr('role','equalto','verifier') | list | length %}
+{% set customer_count = users | selectattr('role','equalto','customer') | list | length %}
+{% set total = users | length %}
+
+{% if total > 0 %}
+<div class="card mt-4 p-4">
+  <h6 style="font-family:'Sora',sans-serif;font-weight:700;color:var(--navy);margin-bottom:1rem">
+    <i class="bi bi-pie-chart-fill me-2" style="color:var(--gold)"></i>Role Distribution
+  </h6>
+  <div class="row g-3">
+    {% for label, count, color, icon in [
+      ('Admins',    admin_count,    'var(--gold)',    'shield-lock-fill'),
+      ('Verifiers', verifier_count, 'var(--info)',    'patch-check-fill'),
+      ('Customers', customer_count, 'var(--navy)',    'person-fill'),
+    ] %}
+      <div class="col-md-4">
+        <div class="d-flex align-items-center gap-3 p-3 rounded"
+             style="background:var(--surface);border:1px solid var(--border)">
+          <i class="bi bi-{{ icon }}" style="color:{{ color }};font-size:1.3rem"></i>
+          <div>
+            <div style="font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800;color:var(--text-main)">{{ count }}</div>
+            <div style="font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em">{{ label }}</div>
+          </div>
+          <div class="ms-auto" style="font-size:.85rem;font-weight:700;color:{{ color }}">
+            {{ ((count / total) * 100) | round(0) | int }}%
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function confirmRoleChange(form, username) {
+    const select = form.querySelector('select[name="role"]');
+    const newRole = select.options[select.selectedIndex].text;
+    return confirm(`Change role of "${username}" to "${newRole}"?\n\nThis will immediately affect their access level.`);
+  }
+
+  // Client-side search
+  document.getElementById('userSearch').addEventListener('input', function () {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#usersTable tbody tr').forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

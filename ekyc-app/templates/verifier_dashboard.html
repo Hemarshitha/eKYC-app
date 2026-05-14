@@ -1,0 +1,434 @@
+{% extends "base.html" %}
+{% block title %}Review Queue{% endblock %}
+
+{% block content %}
+
+<!-- ── Page Header ──────────────────────────────────────────────────────── -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h2 class="section-title mb-1">
+      <i class="bi bi-clipboard2-check-fill me-2" style="color:var(--gold)"></i>Document Review Queue
+    </h2>
+    <p class="text-muted-sm">Review, approve, or reject customer identity documents.</p>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex align-items-center gap-2 p-2 rounded"
+         style="background:var(--card-bg);border:1px solid var(--border);box-shadow:var(--shadow)">
+      <i class="bi bi-person-badge-fill" style="color:var(--navy)"></i>
+      <span style="font-size:.85rem;font-weight:600;color:var(--navy)">{{ g.current_user.username }}</span>
+      <span class="role-badge">Verifier</span>
+    </div>
+  </div>
+</div>
+<hr class="divider-gold">
+
+<!-- ── Stats Row ────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fff3e0">
+        <i class="bi bi-inbox-fill" style="color:var(--warning)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ pending | length }}</div>
+        <div class="stat-label">Pending Review</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e6f9f4">
+        <i class="bi bi-check-circle-fill" style="color:var(--success)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ approved | length }}</div>
+        <div class="stat-label">Approved</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fdecea">
+        <i class="bi bi-x-circle-fill" style="color:var(--danger)"></i>
+      </div>
+      <div>
+        <div class="stat-value">{{ rejected | length }}</div>
+        <div class="stat-label">Rejected</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Search bar ────────────────────────────────────────────────────────── -->
+<div class="mb-3 d-flex gap-2">
+  <div class="input-group" style="max-width:340px">
+    <span class="input-group-text" style="background:var(--card-bg);border-color:var(--border)">
+      <i class="bi bi-search" style="color:var(--text-muted)"></i>
+    </span>
+    <input type="text" id="tableSearch" class="form-control" placeholder="Search by user, doc type, ID…">
+  </div>
+</div>
+
+<!-- ── Tabs ──────────────────────────────────────────────────────────────── -->
+<ul class="nav nav-tabs mb-0" id="reviewTabs" role="tablist"
+    style="border-bottom:none;gap:.25rem">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active px-4 py-2" id="tab-pending" data-bs-toggle="tab"
+            data-bs-target="#panel-pending" type="button" role="tab"
+            style="font-family:'Sora',sans-serif;font-weight:600;font-size:.875rem;
+                   border-radius:var(--radius-sm) var(--radius-sm) 0 0">
+      <i class="bi bi-hourglass-split me-1" style="color:var(--warning)"></i>
+      Pending
+      <span class="badge ms-1" style="background:var(--warning);color:#fff;font-size:.65rem">
+        {{ pending | length }}
+      </span>
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link px-4 py-2" id="tab-approved" data-bs-toggle="tab"
+            data-bs-target="#panel-approved" type="button" role="tab"
+            style="font-family:'Sora',sans-serif;font-weight:600;font-size:.875rem;
+                   border-radius:var(--radius-sm) var(--radius-sm) 0 0">
+      <i class="bi bi-check-circle me-1" style="color:var(--success)"></i>
+      Approved
+      <span class="badge ms-1" style="background:var(--success);color:#fff;font-size:.65rem">
+        {{ approved | length }}
+      </span>
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link px-4 py-2" id="tab-rejected" data-bs-toggle="tab"
+            data-bs-target="#panel-rejected" type="button" role="tab"
+            style="font-family:'Sora',sans-serif;font-weight:600;font-size:.875rem;
+                   border-radius:var(--radius-sm) var(--radius-sm) 0 0">
+      <i class="bi bi-x-circle me-1" style="color:var(--danger)"></i>
+      Rejected
+      <span class="badge ms-1" style="background:var(--danger);color:#fff;font-size:.65rem">
+        {{ rejected | length }}
+      </span>
+    </button>
+  </li>
+</ul>
+
+<div class="card overflow-hidden" style="border-radius:0 var(--radius) var(--radius) var(--radius)">
+<div class="tab-content" id="reviewTabsContent">
+
+  <!-- ── PENDING TAB ─────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade show active" id="panel-pending" role="tabpanel">
+    {% if pending %}
+      <div class="table-responsive">
+        <table class="table table-ekyc mb-0 filterable-table">
+          <thead>
+            <tr>
+              <th>Doc ID</th>
+              <th>Customer</th>
+              <th>Type</th>
+              <th>Upload Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in pending %}
+              <tr>
+                <td data-label="Doc ID">
+                  <code style="background:var(--surface);padding:.2em .5em;border-radius:4px;font-size:.8rem;color:var(--navy)">
+                    #{{ doc.id }}
+                  </code>
+                </td>
+                <td data-label="Customer">
+                  <div class="d-flex align-items-center gap-2">
+                    <div style="width:30px;height:30px;background:var(--navy);border-radius:50%;display:flex;
+                                align-items:center;justify-content:center;font-size:.75rem;color:var(--gold);
+                                font-family:'Sora',sans-serif;font-weight:700;flex-shrink:0">
+                      {{ doc.customer.username[0]|upper }}
+                    </div>
+                    <span style="font-weight:600">{{ doc.customer.username }}</span>
+                  </div>
+                </td>
+                <td data-label="Type">
+                  <span class="badge" style="background:rgba(15,31,69,.08);color:var(--navy);
+                                              font-family:'Sora',sans-serif;font-weight:600;font-size:.75rem;
+                                              padding:.35em .75em;border-radius:20px">
+                    {{ doc.document_type }}
+                  </span>
+                </td>
+                <td data-label="Upload Date">
+                  <span style="font-size:.825rem">
+                    {{ doc.upload_date.strftime('%d %b %Y, %H:%M') if doc.upload_date else '—' }}
+                  </span>
+                </td>
+                <td data-label="Actions">
+                  <div class="d-flex gap-2 flex-wrap">
+                    <a href="{{ url_for('verifier.view_document', id=doc.id) }}"
+                       target="_blank"
+                       class="btn btn-sm"
+                       style="background:var(--surface);border:1.5px solid var(--border);
+                              color:var(--navy);font-weight:600;font-size:.78rem">
+                      <i class="bi bi-eye-fill me-1"></i>View
+                    </a>
+
+                    <!-- Approve -->
+                    <form method="POST"
+                          action="{{ url_for('verifier.approve_document', id=doc.id) }}"
+                          onsubmit="return confirm('Approve this document?')">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-sm"
+                              style="background:var(--success);border-color:var(--success);
+                                     color:#fff;font-weight:600;font-size:.78rem">
+                        <i class="bi bi-check-lg me-1"></i>Approve
+                      </button>
+                    </form>
+
+                    <!-- Reject (opens modal) -->
+                    <button type="button" class="btn btn-sm"
+                            style="background:var(--danger);border-color:var(--danger);
+                                   color:#fff;font-weight:600;font-size:.78rem"
+                            data-bs-toggle="modal"
+                            data-bs-target="#rejectModal"
+                            data-doc-id="{{ doc.id }}"
+                            data-doc-type="{{ doc.document_type }}"
+                            data-doc-user="{{ doc.customer.username }}">
+                      <i class="bi bi-x-lg me-1"></i>Reject
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="py-5 text-center">
+        <i class="bi bi-inbox" style="font-size:3rem;opacity:.2"></i>
+        <div class="mt-2" style="color:var(--text-muted);font-weight:600">No pending documents</div>
+        <div class="text-muted-sm">All caught up — nothing to review right now.</div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ── APPROVED TAB ────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade" id="panel-approved" role="tabpanel">
+    {% if approved %}
+      <div class="table-responsive">
+        <table class="table table-ekyc mb-0 filterable-table">
+          <thead>
+            <tr>
+              <th>Doc ID</th>
+              <th>Customer</th>
+              <th>Type</th>
+              <th>Upload Date</th>
+              <th>Approved By</th>
+              <th>Approved On</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in approved %}
+              <tr>
+                <td><code style="background:var(--surface);padding:.2em .5em;border-radius:4px;font-size:.8rem;color:var(--navy)">#{{ doc.id }}</code></td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div style="width:30px;height:30px;background:#e6f9f4;border-radius:50%;display:flex;
+                                align-items:center;justify-content:center;font-size:.75rem;color:var(--success);
+                                font-family:'Sora',sans-serif;font-weight:700;flex-shrink:0">
+                      {{ doc.customer.username[0]|upper }}
+                    </div>
+                    <span style="font-weight:600">{{ doc.customer.username }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="badge" style="background:rgba(15,31,69,.08);color:var(--navy);
+                                              font-family:'Sora',sans-serif;font-weight:600;font-size:.75rem;padding:.35em .75em;border-radius:20px">
+                    {{ doc.document_type }}
+                  </span>
+                </td>
+                <td><span style="font-size:.825rem">{{ doc.upload_date.strftime('%d %b %Y') if doc.upload_date else '—' }}</span></td>
+                <td>
+                  <span style="font-size:.825rem;font-weight:600;color:var(--success)">
+                    <i class="bi bi-person-check me-1"></i>{{ doc.reviewer.username if doc.reviewer else '—' }}
+                  </span>
+                </td>
+                <td>
+                  <span style="font-size:.825rem;color:var(--text-muted)">
+                    {{ doc.reviewed_at.strftime('%d %b %Y') if doc.reviewed_at else '—' }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="py-5 text-center">
+        <i class="bi bi-check-circle" style="font-size:3rem;opacity:.2"></i>
+        <div class="mt-2" style="color:var(--text-muted);font-weight:600">No approved documents yet</div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- ── REJECTED TAB ────────────────────────────────────────────────────── -->
+  <div class="tab-pane fade" id="panel-rejected" role="tabpanel">
+    {% if rejected %}
+      <div class="table-responsive">
+        <table class="table table-ekyc mb-0 filterable-table">
+          <thead>
+            <tr>
+              <th>Doc ID</th>
+              <th>Customer</th>
+              <th>Type</th>
+              <th>Upload Date</th>
+              <th>Rejected By</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in rejected %}
+              <tr>
+                <td><code style="background:var(--surface);padding:.2em .5em;border-radius:4px;font-size:.8rem;color:var(--navy)">#{{ doc.id }}</code></td>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div style="width:30px;height:30px;background:#fdecea;border-radius:50%;display:flex;
+                                align-items:center;justify-content:center;font-size:.75rem;color:var(--danger);
+                                font-family:'Sora',sans-serif;font-weight:700;flex-shrink:0">
+                      {{ doc.customer.username[0]|upper }}
+                    </div>
+                    <span style="font-weight:600">{{ doc.customer.username }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="badge" style="background:rgba(15,31,69,.08);color:var(--navy);
+                                              font-family:'Sora',sans-serif;font-weight:600;font-size:.75rem;padding:.35em .75em;border-radius:20px">
+                    {{ doc.document_type }}
+                  </span>
+                </td>
+                <td><span style="font-size:.825rem">{{ doc.upload_date.strftime('%d %b %Y') if doc.upload_date else '—' }}</span></td>
+                <td>
+                  <span style="font-size:.825rem;font-weight:600;color:var(--danger)">
+                    <i class="bi bi-person-x me-1"></i>{{ doc.reviewer.username if doc.reviewer else '—' }}
+                  </span>
+                </td>
+                <td style="max-width:220px">
+                  <span style="font-size:.8rem;color:var(--danger)">
+                    {{ doc.rejection_reason or '—' }}
+                  </span>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="py-5 text-center">
+        <i class="bi bi-x-circle" style="font-size:3rem;opacity:.2"></i>
+        <div class="mt-2" style="color:var(--text-muted);font-weight:600">No rejected documents</div>
+      </div>
+    {% endif %}
+  </div>
+
+</div><!-- /tab-content -->
+</div><!-- /card -->
+
+<!-- ══ REJECT MODAL ══════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border:none;border-radius:var(--radius);overflow:hidden">
+
+      <div class="modal-header" style="background:var(--danger);border:none;padding:1rem 1.5rem">
+        <h5 class="modal-title" id="rejectModalLabel" style="font-family:'Sora',sans-serif;color:#fff;font-weight:700">
+          <i class="bi bi-x-circle-fill me-2"></i>Reject Document
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+
+      <form method="POST" id="rejectForm" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="modal-body p-4">
+          <div id="rejectDocInfo" class="mb-3 p-3 rounded"
+               style="background:var(--surface);border:1px solid var(--border)">
+            <div style="font-size:.8rem;color:var(--text-muted)">Rejecting document:</div>
+            <div id="rejectDocDetails" style="font-weight:600;font-family:'Sora',sans-serif;margin-top:.2rem"></div>
+          </div>
+
+          <div class="mb-1">
+            <label class="form-label" for="rejectionReason">
+              <i class="bi bi-chat-left-text me-1"></i>Rejection Reason
+              <span class="text-danger">*</span>
+            </label>
+            <textarea id="rejectionReason" name="rejection_reason"
+                      class="form-control"
+                      rows="4"
+                      maxlength="500"
+                      placeholder="Provide a clear reason for rejection so the customer can rectify and resubmit…"
+                      required></textarea>
+            <div class="d-flex justify-content-between mt-1">
+              <div id="reasonError" class="text-danger d-none" style="font-size:.8rem">
+                <i class="bi bi-exclamation-circle me-1"></i>Please provide a reason.
+              </div>
+              <div class="ms-auto text-muted-sm" id="charCount">0 / 500</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="border-top:1px solid var(--border);padding:.85rem 1.5rem">
+          <button type="button" class="btn btn-outline-navy" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn" id="rejectSubmitBtn"
+                  style="background:var(--danger);border-color:var(--danger);color:#fff;
+                         font-family:'Sora',sans-serif;font-weight:600">
+            <i class="bi bi-x-circle me-1"></i>Confirm Rejection
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Populate reject modal
+  const rejectModal = document.getElementById('rejectModal');
+  rejectModal.addEventListener('show.bs.modal', function (event) {
+    const btn = event.relatedTarget;
+    const docId   = btn.dataset.docId;
+    const docType = btn.dataset.docType;
+    const docUser = btn.dataset.docUser;
+
+    document.getElementById('rejectForm').action =
+      `/verifier/document/${docId}/reject`;
+    document.getElementById('rejectDocDetails').textContent =
+      `#${docId} — ${docType} (Customer: ${docUser})`;
+    document.getElementById('rejectionReason').value = '';
+    document.getElementById('charCount').textContent = '0 / 500';
+    document.getElementById('reasonError').classList.add('d-none');
+  });
+
+  // Char counter
+  document.getElementById('rejectionReason').addEventListener('input', function () {
+    document.getElementById('charCount').textContent = this.value.length + ' / 500';
+  });
+
+  // Validate before submit
+  document.getElementById('rejectForm').addEventListener('submit', function (e) {
+    const reason = document.getElementById('rejectionReason').value.trim();
+    if (!reason) {
+      e.preventDefault();
+      document.getElementById('reasonError').classList.remove('d-none');
+      return;
+    }
+    document.getElementById('reasonError').classList.add('d-none');
+    const btn = document.getElementById('rejectSubmitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Rejecting…';
+  });
+
+  // Client-side search filter
+  document.getElementById('tableSearch').addEventListener('input', function () {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('.filterable-table tbody tr').forEach(row => {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

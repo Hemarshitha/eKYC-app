@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Secure eKYC{% endblock %} — Secure eKYC Portal</title>
+
+  <!-- Favicon placeholder -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='16' fill='%231a2744'/><text y='.9em' font-size='70' x='12'>🛡</text></svg>" />
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <!-- Google Fonts: Sora + DM Sans -->
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --navy:       #0f1f45;
+      --navy-mid:   #1a2f5e;
+      --navy-light: #243870;
+      --gold:       #c9a84c;
+      --gold-light: #e8c96a;
+      --surface:    #f4f6fb;
+      --card-bg:    #ffffff;
+      --border:     #dde3f0;
+      --text-main:  #0f1f45;
+      --text-muted: #6b7a99;
+      --success:    #18a77a;
+      --danger:     #d64045;
+      --warning:    #e07b39;
+      --info:       #3a7bd5;
+      --radius:     12px;
+      --radius-sm:  8px;
+      --shadow:     0 4px 24px rgba(15,31,69,.08);
+      --shadow-lg:  0 8px 40px rgba(15,31,69,.14);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--surface);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-size: 15px;
+    }
+
+    h1, h2, h3, h4, h5, h6, .font-display {
+      font-family: 'Sora', sans-serif;
+    }
+
+    /* ── Navbar ────────────────────────────────────────── */
+    .navbar-ekyc {
+      background: var(--navy);
+      border-bottom: 3px solid var(--gold);
+      padding: 0 1.5rem;
+      min-height: 64px;
+    }
+
+    .navbar-brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      text-decoration: none;
+    }
+
+    .brand-shield {
+      width: 38px;
+      height: 38px;
+      background: var(--gold);
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-shield i { color: var(--navy); font-size: 1.2rem; }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .brand-name {
+      font-family: 'Sora', sans-serif;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #ffffff;
+      letter-spacing: -.3px;
+    }
+
+    .brand-tagline {
+      font-size: .65rem;
+      color: var(--gold-light);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+
+    .navbar-ekyc .nav-link {
+      color: rgba(255,255,255,.78) !important;
+      font-size: .875rem;
+      font-weight: 500;
+      padding: .45rem .85rem !important;
+      border-radius: var(--radius-sm);
+      transition: all .18s;
+    }
+
+    .navbar-ekyc .nav-link:hover,
+    .navbar-ekyc .nav-link.active {
+      color: #fff !important;
+      background: rgba(255,255,255,.1);
+    }
+
+    .navbar-ekyc .nav-link i { margin-right: .35rem; }
+
+    .role-badge {
+      background: var(--gold);
+      color: var(--navy);
+      font-family: 'Sora', sans-serif;
+      font-size: .6rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 20px;
+      vertical-align: middle;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      color: rgba(255,255,255,.85);
+      font-size: .875rem;
+    }
+
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      background: var(--navy-light);
+      border: 2px solid var(--gold);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Sora', sans-serif;
+      font-weight: 700;
+      font-size: .8rem;
+      color: var(--gold);
+    }
+
+    .btn-logout {
+      background: rgba(201,168,76,.15);
+      border: 1px solid rgba(201,168,76,.4);
+      color: var(--gold-light) !important;
+      font-size: .8rem;
+      padding: .3rem .75rem;
+      border-radius: var(--radius-sm);
+      transition: all .18s;
+      text-decoration: none;
+    }
+
+    .btn-logout:hover {
+      background: rgba(201,168,76,.3);
+      color: #fff !important;
+    }
+
+    /* ── Flash Alerts ──────────────────────────────────── */
+    .flash-zone { padding: .75rem 0 0; }
+
+    .alert {
+      border: none;
+      border-radius: var(--radius);
+      font-size: .875rem;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+    }
+
+    .alert-success  { background: #e6f9f4; color: #0c6b4d; border-left: 4px solid var(--success); }
+    .alert-danger   { background: #fdecea; color: #961b1e; border-left: 4px solid var(--danger); }
+    .alert-warning  { background: #fef3ec; color: #8a4318; border-left: 4px solid var(--warning); }
+    .alert-info     { background: #eaf0fd; color: #1d4fa0; border-left: 4px solid var(--info); }
+
+    /* ── Cards ─────────────────────────────────────────── */
+    .card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      background: var(--card-bg);
+    }
+
+    .card-header {
+      background: var(--navy);
+      color: #fff;
+      border-radius: var(--radius) var(--radius) 0 0 !important;
+      padding: 1rem 1.5rem;
+      border-bottom: none;
+    }
+
+    .card-header h5, .card-header h4, .card-header .h5 {
+      margin: 0;
+      font-family: 'Sora', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    /* ── Badges ────────────────────────────────────────── */
+    .badge-pending  { background: #fff3e0; color: #e07b39; border: 1px solid #f5c87f; }
+    .badge-approved { background: #e6f9f4; color: #0c6b4d; border: 1px solid #7fd4b8; }
+    .badge-rejected { background: #fdecea; color: #961b1e; border: 1px solid #f5a0a2; }
+    .badge-status {
+      font-size: .72rem;
+      font-weight: 600;
+      padding: .3em .65em;
+      border-radius: 20px;
+      letter-spacing: .03em;
+      font-family: 'Sora', sans-serif;
+    }
+
+    /* ── Buttons ───────────────────────────────────────── */
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      font-family: 'Sora', sans-serif;
+      font-weight: 600;
+      letter-spacing: .01em;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-primary:hover { background: var(--navy-mid); border-color: var(--navy-mid); }
+
+    .btn-gold {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: var(--navy);
+      font-family: 'Sora', sans-serif;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-gold:hover { background: var(--gold-light); border-color: var(--gold-light); color: var(--navy); }
+
+    .btn-outline-navy {
+      border: 1.5px solid var(--navy);
+      color: var(--navy);
+      font-family: 'Sora', sans-serif;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-outline-navy:hover { background: var(--navy); color: #fff; }
+
+    /* ── Tables ────────────────────────────────────────── */
+    .table-ekyc {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    .table-ekyc thead th {
+      background: var(--navy);
+      color: rgba(255,255,255,.85);
+      font-family: 'Sora', sans-serif;
+      font-size: .75rem;
+      font-weight: 600;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      padding: .85rem 1rem;
+      border: none;
+    }
+
+    .table-ekyc thead th:first-child { border-radius: var(--radius-sm) 0 0 0; }
+    .table-ekyc thead th:last-child  { border-radius: 0 var(--radius-sm) 0 0; }
+
+    .table-ekyc tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background .12s;
+    }
+
+    .table-ekyc tbody tr:hover { background: #f0f3fb; }
+
+    .table-ekyc tbody td {
+      padding: .85rem 1rem;
+      vertical-align: middle;
+      font-size: .875rem;
+      color: var(--text-main);
+      border: none;
+    }
+
+    /* ── Form Controls ─────────────────────────────────── */
+    .form-control, .form-select {
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      font-size: .9rem;
+      padding: .55rem .9rem;
+      transition: border-color .18s, box-shadow .18s;
+    }
+
+    .form-control:focus, .form-select:focus {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(15,31,69,.12);
+    }
+
+    .form-label {
+      font-size: .82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      margin-bottom: .35rem;
+    }
+
+    /* ── Stat Cards ────────────────────────────────────── */
+    .stat-card {
+      border-radius: var(--radius);
+      padding: 1.4rem 1.6rem;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+    }
+
+    .stat-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .stat-value {
+      font-family: 'Sora', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--text-main);
+    }
+
+    .stat-label {
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-top: .2rem;
+    }
+
+    /* ── Footer ────────────────────────────────────────── */
+    footer {
+      margin-top: auto;
+      background: var(--navy);
+      border-top: 3px solid var(--gold);
+      padding: 1.1rem 2rem;
+      font-size: .8rem;
+      color: rgba(255,255,255,.5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .5rem;
+    }
+
+    footer .footer-brand {
+      color: var(--gold);
+      font-family: 'Sora', sans-serif;
+      font-weight: 700;
+    }
+
+    footer a { color: rgba(255,255,255,.5); text-decoration: none; }
+    footer a:hover { color: var(--gold); }
+
+    /* ── Utilities ─────────────────────────────────────── */
+    .divider-gold {
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold), transparent);
+      border: none;
+      border-radius: 2px;
+      margin: .5rem 0 1.5rem;
+    }
+
+    .section-title {
+      font-family: 'Sora', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: .25rem;
+    }
+
+    .text-muted-sm { font-size: .8rem; color: var(--text-muted); }
+
+    /* ── Mobile ────────────────────────────────────────── */
+    @media (max-width: 768px) {
+      .table-responsive-stack td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        display: block;
+        font-size: .72rem;
+        color: var(--text-muted);
+        margin-bottom: .2rem;
+      }
+    }
+
+    /* ── Animations ────────────────────────────────────── */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .main-content { animation: fadeSlideIn .35s ease both; }
+
+    /* Navbar toggler */
+    .navbar-toggler { border-color: rgba(255,255,255,.3); }
+    .navbar-toggler-icon { filter: invert(1); }
+  </style>
+</head>
+<body>
+
+<!-- ══ NAVBAR ══════════════════════════════════════════════════════════════ -->
+<a class="dropdown-item" href="/customer/change-password">Change Password</a>
+<nav class="navbar navbar-expand-lg navbar-ekyc sticky-top">
+  <div class="container-fluid">
+
+    <a href="{{ url_for('main.index') }}" class="navbar-brand-wrap me-4">
+      <div class="brand-shield"><i class="bi bi-shield-lock-fill"></i></div>
+      <div class="brand-text">
+        <span class="brand-name">Secure eKYC</span>
+        <span class="brand-tagline">Identity Verification Portal</span>
+      </div>
+    </a>
+
+    <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navMain">
+      <ul class="navbar-nav me-auto">
+        {% if g.current_user %}
+          {% if g.current_user.role == 'customer' %}
+            <li class="nav-item">
+              <a class="nav-link {% if request.endpoint == 'customer.dashboard' %}active{% endif %}"
+                 href="{{ url_for('customer.dashboard') }}">
+                <i class="bi bi-grid-1x2-fill"></i> Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.endpoint == 'customer.upload' %}active{% endif %}"
+                 href="{{ url_for('customer.upload') }}">
+                <i class="bi bi-cloud-upload-fill"></i> Upload Document
+              </a>
+            </li>
+          {% elif g.current_user.role == 'verifier' %}
+            <li class="nav-item">
+              <a class="nav-link {% if request.endpoint == 'verifier.dashboard' %}active{% endif %}"
+                 href="{{ url_for('verifier.dashboard') }}">
+                <i class="bi bi-clipboard2-check-fill"></i> Review Queue
+              </a>
+            </li>
+          {% elif g.current_user.role == 'admin' %}
+            <li class="nav-item">
+              <a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}"
+                 href="{{ url_for('admin.dashboard') }}">
+                <i class="bi bi-speedometer2"></i> Dashboard
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.endpoint == 'admin.users' %}active{% endif %}"
+                 href="{{ url_for('admin.users') }}">
+                <i class="bi bi-people-fill"></i> Users
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link {% if request.endpoint == 'admin.audit' %}active{% endif %}"
+                 href="{{ url_for('admin.audit') }}">
+                <i class="bi bi-journal-text"></i> Audit Log
+              </a>
+            </li>
+          {% endif %}
+        {% endif %}
+      </ul>
+
+      <div class="d-flex align-items-center gap-3">
+        {% if g.current_user %}
+          <div class="user-chip d-none d-md-flex">
+            <div class="user-avatar">{{ g.current_user.username[0]|upper }}</div>
+            <div>
+              <div style="font-weight:600;line-height:1.1">{{ g.current_user.username }}</div>
+              <div style="font-size:.65rem;opacity:.7">
+                <span class="role-badge">{{ g.current_user.role }}</span>
+              </div>
+            </div>
+          </div>
+          <a href="{{ url_for('auth.logout') }}" class="btn-logout">
+            <i class="bi bi-box-arrow-right me-1"></i>Logout
+          </a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}"
+             class="nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}">
+            <i class="bi bi-box-arrow-in-right"></i> Login
+          </a>
+          <a href="{{ url_for('auth.register') }}"
+             class="btn btn-gold btn-sm px-3">
+            <i class="bi bi-person-plus-fill me-1"></i>Register
+          </a>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+</nav>
+
+<!-- ══ FLASH MESSAGES ═══════════════════════════════════════════════════════ -->
+<div class="container-xl">
+  <div class="flash-zone">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+            <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-triangle{% elif category == 'warning' %}exclamation-circle{% else %}info-circle{% endif %}-fill me-2"></i>
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+</div>
+
+<!-- ══ MAIN CONTENT ══════════════════════════════════════════════════════════ -->
+<main class="container-xl py-4 main-content flex-grow-1">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- ══ FOOTER ════════════════════════════════════════════════════════════════ -->
+<footer>
+  <span>
+    <span class="footer-brand">Secure eKYC</span> &mdash;
+    Identity Verification Portal
+  </span>
+  <span>
+    &copy; {{ now.year if now else '2025' }} All rights reserved &nbsp;|&nbsp;
+    <a href="#">Privacy Policy</a> &nbsp;|&nbsp;
+    <a href="#">Terms of Use</a>
+  </span>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Auto-dismiss flash alerts after 5 s -->
+<script>
+  document.querySelectorAll('.alert.alert-dismissible').forEach(el => {
+    setTimeout(() => {
+      const bsAlert = bootstrap.Alert.getOrCreateInstance(el);
+      if (bsAlert) bsAlert.close();
+    }, 5000);
+  });
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

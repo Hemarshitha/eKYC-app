@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height:calc(100vh - 160px)">
+  <div class="col-12 col-sm-10 col-md-7 col-lg-5" style="max-width:460px">
+
+    <!-- Logo row -->
+    <div class="text-center mb-4">
+      <div class="mx-auto mb-3 d-flex align-items-center justify-content-center"
+           style="width:60px;height:60px;background:var(--navy);border-radius:16px;box-shadow:0 6px 24px rgba(15,31,69,.25)">
+        <i class="bi bi-person-plus-fill" style="color:var(--gold);font-size:1.5rem"></i>
+      </div>
+      <h1 class="h4" style="font-family:'Sora',sans-serif;font-weight:800;color:var(--navy)">Create your account</h1>
+      <p class="text-muted-sm mt-1">Register to begin your KYC verification</p>
+    </div>
+
+    <div class="card p-0 overflow-hidden" style="box-shadow:var(--shadow-lg)">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-person-badge-fill" style="color:var(--gold)"></i>
+        <h5>New Account Registration</h5>
+      </div>
+      <div class="card-body p-4">
+
+        <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm" novalidate>
+          {{ form.hidden_tag() }}
+
+          <div class="mb-3">
+            <label class="form-label" for="username">
+              <i class="bi bi-person me-1"></i>Username
+            </label>
+            {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""),
+               id="username", placeholder="Choose a username", autocomplete="username") }}
+            {% for error in form.username.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+            <div class="form-text text-muted-sm">Alphanumeric, 3–30 characters</div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="email">
+              <i class="bi bi-envelope me-1"></i>Email Address
+            </label>
+            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""),
+               id="email", placeholder="your@email.com", type="email", autocomplete="email") }}
+            {% for error in form.email.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="password">
+              <i class="bi bi-lock me-1"></i>Password
+            </label>
+            <div class="input-group">
+              {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
+                 id="password", placeholder="Minimum 6 characters", autocomplete="new-password") }}
+              <button class="btn btn-outline-secondary" type="button" id="togglePwd"
+                      style="border-color:var(--border)" aria-label="Toggle password visibility">
+                <i class="bi bi-eye" id="eyeIcon"></i>
+              </button>
+              {% for error in form.password.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <!-- Strength meter -->
+            <div id="strengthWrap" class="mt-2 d-none">
+              <div class="d-flex justify-content-between mb-1">
+                <span style="font-size:.72rem;color:var(--text-muted)">Password strength</span>
+                <span id="strengthLabel" style="font-size:.72rem;font-weight:600"></span>
+              </div>
+              <div class="progress" style="height:4px;border-radius:4px">
+                <div id="strengthBar" class="progress-bar" role="progressbar" style="width:0;transition:width .3s"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label" for="confirm_password">
+              <i class="bi bi-lock-fill me-1"></i>Confirm Password
+            </label>
+            {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""),
+               id="confirm_password", placeholder="Re-enter your password", autocomplete="new-password") }}
+            {% for error in form.confirm_password.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+            <div id="matchFeedback" class="form-text d-none"></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 py-2" id="registerBtn">
+            <span id="btnText"><i class="bi bi-person-check me-2"></i>Create Account</span>
+            <span id="btnLoading" class="d-none">
+              <span class="spinner-border spinner-border-sm me-2" role="status"></span>Creating…
+            </span>
+          </button>
+        </form>
+
+      </div>
+      <div class="card-footer text-center bg-transparent py-3"
+           style="border-top:1px solid var(--border)">
+        <span class="text-muted-sm">Already registered?</span>
+        <a href="{{ url_for('auth.login') }}"
+           style="color:var(--navy);font-weight:600;font-size:.875rem;margin-left:.3rem">
+          Sign in <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+
+    <!-- Note -->
+    <div class="mt-3 p-3 rounded" style="background:rgba(15,31,69,.05);border:1px solid var(--border)">
+      <div class="d-flex gap-2 align-items-start">
+        <i class="bi bi-info-circle-fill mt-1" style="color:var(--info);flex-shrink:0"></i>
+        <div style="font-size:.8rem;color:var(--text-muted)">
+          Your account will be registered as a <strong>Customer</strong> by default.
+          Role upgrades can be requested through your administrator.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Password visibility
+  document.getElementById('togglePwd').addEventListener('click', function () {
+    const pwd = document.getElementById('password');
+    const icon = document.getElementById('eyeIcon');
+    pwd.type = pwd.type === 'password' ? 'text' : 'password';
+    icon.className = pwd.type === 'password' ? 'bi bi-eye' : 'bi bi-eye-slash';
+  });
+
+  // Password strength
+  const pwdInput = document.getElementById('password');
+  const strengthWrap = document.getElementById('strengthWrap');
+  const strengthBar = document.getElementById('strengthBar');
+  const strengthLabel = document.getElementById('strengthLabel');
+  const levels = [
+    { min: 0,  max: 1,  label: 'Too weak',  cls: 'bg-danger',  pct: '20%' },
+    { min: 2,  max: 2,  label: 'Weak',       cls: 'bg-warning', pct: '40%' },
+    { min: 3,  max: 3,  label: 'Fair',       cls: 'bg-info',    pct: '65%' },
+    { min: 4,  max: 4,  label: 'Strong',     cls: 'bg-success', pct: '100%' },
+  ];
+
+  function getStrength(val) {
+    let score = 0;
+    if (val.length >= 6)  score++;
+    if (val.length >= 10) score++;
+    if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+    if (/\d/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    return Math.min(score, 4);
+  }
+
+  pwdInput.addEventListener('input', function () {
+    const val = this.value;
+    if (!val) { strengthWrap.classList.add('d-none'); return; }
+    strengthWrap.classList.remove('d-none');
+    const score = getStrength(val);
+    const lvl = levels.find(l => score <= l.max) || levels[levels.length - 1];
+    strengthBar.style.width = lvl.pct;
+    strengthBar.className = 'progress-bar ' + lvl.cls;
+    strengthLabel.textContent = lvl.label;
+    strengthLabel.style.color = score <= 1 ? 'var(--danger)' : score === 2 ? 'var(--warning)' : score === 3 ? 'var(--info)' : 'var(--success)';
+  });
+
+  // Confirm match
+  document.getElementById('confirm_password').addEventListener('input', function () {
+    const fb = document.getElementById('matchFeedback');
+    const match = this.value === pwdInput.value;
+    fb.classList.remove('d-none');
+    fb.textContent = match ? '✓ Passwords match' : '✗ Passwords do not match';
+    fb.style.color = match ? 'var(--success)' : 'var(--danger)';
+    fb.style.fontWeight = '600';
+  });
+
+  // Loading state
+  document.getElementById('registerForm').addEventListener('submit', function () {
+    document.getElementById('btnText').classList.add('d-none');
+    document.getElementById('btnLoading').classList.remove('d-none');
+    document.getElementById('registerBtn').disabled = true;
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height:calc(100vh - 160px)">
+  <div class="col-12 col-sm-10 col-md-7 col-lg-5" style="max-width:420px">
+
+    <!-- Logo row -->
+    <div class="text-center mb-4">
+      <div class="mx-auto mb-3 d-flex align-items-center justify-content-center"
+           style="width:60px;height:60px;background:var(--navy);border-radius:16px;box-shadow:0 6px 24px rgba(15,31,69,.25)">
+        <i class="bi bi-shield-lock-fill" style="color:var(--gold);font-size:1.7rem"></i>
+      </div>
+      <h1 class="h4" style="font-family:'Sora',sans-serif;font-weight:800;color:var(--navy)">Welcome back</h1>
+      <p class="text-muted-sm mt-1">Sign in to access your eKYC portal</p>
+    </div>
+
+    <div class="card p-0 overflow-hidden" style="box-shadow:var(--shadow-lg)">
+      <div class="card-header d-flex align-items-center gap-2">
+        <i class="bi bi-person-check-fill" style="color:var(--gold)"></i>
+        <h5>Secure Sign In</h5>
+      </div>
+      <div class="card-body p-4">
+
+        <form method="POST" action="{{ url_for('auth.login') }}" id="loginForm" novalidate>
+          {{ form.hidden_tag() }}
+
+          <div class="mb-3">
+            <label class="form-label" for="username">
+              <i class="bi bi-person me-1"></i>Username
+            </label>
+            {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""),
+               id="username", placeholder="Enter your username", autocomplete="username") }}
+            {% for error in form.username.errors %}
+              <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label" for="password">
+              <i class="bi bi-lock me-1"></i>Password
+            </label>
+            <div class="input-group">
+              {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
+                 id="password", placeholder="Enter your password", autocomplete="current-password") }}
+              <button class="btn btn-outline-secondary" type="button" id="togglePwd"
+                      style="border-color:var(--border)" aria-label="Toggle password visibility">
+                <i class="bi bi-eye" id="eyeIcon"></i>
+              </button>
+              {% for error in form.password.errors %}
+                <div class="invalid-feedback">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 py-2" id="loginBtn">
+            <span id="btnText"><i class="bi bi-box-arrow-in-right me-2"></i>Sign In</span>
+            <span id="btnLoading" class="d-none">
+              <span class="spinner-border spinner-border-sm me-2" role="status"></span>Verifying…
+            </span>
+          </button>
+        </form>
+
+      </div>
+      <div class="card-footer text-center bg-transparent py-3"
+           style="border-top:1px solid var(--border)">
+        <span class="text-muted-sm">Don't have an account?</span>
+        <a href="{{ url_for('auth.register') }}"
+           style="color:var(--navy);font-weight:600;font-size:.875rem;margin-left:.3rem">
+          Register here <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+
+    <!-- Trust indicators -->
+    <div class="d-flex justify-content-center gap-4 mt-4">
+      <div class="text-center">
+        <i class="bi bi-lock-fill" style="color:var(--gold);font-size:1.1rem"></i>
+        <div style="font-size:.68rem;color:var(--text-muted);margin-top:.2rem;font-weight:600">SSL Encrypted</div>
+      </div>
+      <div class="text-center">
+        <i class="bi bi-shield-check" style="color:var(--gold);font-size:1.1rem"></i>
+        <div style="font-size:.68rem;color:var(--text-muted);margin-top:.2rem;font-weight:600">CSRF Protected</div>
+      </div>
+      <div class="text-center">
+        <i class="bi bi-incognito" style="color:var(--gold);font-size:1.1rem"></i>
+        <div style="font-size:.68rem;color:var(--text-muted);margin-top:.2rem;font-weight:600">Data Private</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Toggle password visibility
+  document.getElementById('togglePwd').addEventListener('click', function() {
+    const pwd = document.getElementById('password');
+    const icon = document.getElementById('eyeIcon');
+    if (pwd.type === 'password') {
+      pwd.type = 'text';
+      icon.className = 'bi bi-eye-slash';
+    } else {
+      pwd.type = 'password';
+      icon.className = 'bi bi-eye';
+    }
+  });
+
+  // Loading state on submit
+  document.getElementById('loginForm').addEventListener('submit', function() {
+    const btn = document.getElementById('loginBtn');
+    document.getElementById('btnText').classList.add('d-none');
+    document.getElementById('btnLoading').classList.remove('d-none');
+    btn.disabled = true;
+  });
+</script>
+{% endblock %}
